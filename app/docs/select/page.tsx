@@ -16,6 +16,7 @@ const toc = [
   { title: "Status select", href: "#status", depth: 1 },
   { title: "Multi-select", href: "#multi", depth: 1 },
   { title: "Disabled options", href: "#disabled", depth: 1 },
+  { title: "Compact triggers", href: "#compact", depth: 1 },
   { title: "API Reference", href: "#api-reference" },
 ]
 
@@ -81,6 +82,11 @@ const departments: SelectOption[] = [
   { value: "legal", label: "Legal", trailing: "locked", disabled: true },
 ]
 
+const outcomes: SelectOption[] = [
+  { value: "good", label: "ของดี" },
+  { value: "damaged", label: "เสียหาย (เก็บไว้)" },
+]
+
 export default function SelectPage() {
   return (
     <DocPage
@@ -95,7 +101,7 @@ export default function SelectPage() {
       <DocH2 id="usage">Usage</DocH2>
       <CodeBlock
         className="mt-4"
-        code={`import { Select, MultiSelect, type SelectOption } from "@/components/ui/select"
+        code={`import { Select, MultiSelect, type SelectOption } from "@/components/ui/gofive/select"
 
 const options: SelectOption[] = [
   { value: "bangkok", label: "Bangkok" },
@@ -217,6 +223,32 @@ const options: SelectOption[] = [
         </div>
       </ComponentPreview>
 
+      <DocH3 id="compact">Compact triggers</DocH3>
+      <p className="mt-2 text-sm text-muted-foreground">
+        Both pickers pass native button attributes to the trigger. Use a label
+        with a matching <code>id</code>, or set <code>aria-label</code> where no
+        visible label is available. The desktop panel grows to fit its options.
+      </p>
+      <ComponentPreview className="min-h-[120px] items-start">
+        <div className="flex items-center gap-3">
+          <label htmlFor="compact-outcome" className="text-sm">Outcome</label>
+          <Select
+            id="compact-outcome"
+            aria-invalid={false}
+            options={outcomes}
+            placeholder="Pick"
+            triggerClassName="h-7 w-16 gap-1 px-1.5"
+          />
+          <MultiSelect
+            aria-label="Batch outcomes"
+            aria-invalid={false}
+            options={outcomes}
+            placeholder="Pick"
+            triggerClassName="h-7 min-h-0 w-16 flex-nowrap gap-1 p-1.5"
+          />
+        </div>
+      </ComponentPreview>
+
       <DocH2 id="api-reference">API Reference</DocH2>
 
       <DocH3 id="api-select">Select</DocH3>
@@ -230,6 +262,7 @@ const options: SelectOption[] = [
         { prop: "searchPlaceholder", type: "string", default: '"Search…"', desc: "Placeholder for the search box" },
         { prop: "disabled", type: "boolean", default: "false", desc: "Disable the trigger" },
         { prop: "triggerClassName", type: "string", default: "—", desc: "Classes for the trigger button" },
+        { prop: "contentClassName", type: "string", default: "—", desc: "Classes for the options popover or mobile sheet" },
         { prop: "align", type: '"start" | "center" | "end"', default: '"start"', desc: "Popover alignment" },
       ]} />
 
@@ -245,6 +278,7 @@ const options: SelectOption[] = [
         { prop: "selectAll", type: "boolean", default: "true", desc: "Show the Select all header link" },
         { prop: "disabled", type: "boolean", default: "false", desc: "Disable the trigger" },
         { prop: "triggerClassName", type: "string", default: "—", desc: "Classes for the trigger button" },
+        { prop: "contentClassName", type: "string", default: "—", desc: "Classes for the options popover or mobile sheet" },
         { prop: "align", type: '"start" | "center" | "end"', default: '"start"', desc: "Popover alignment" },
       ]} />
 

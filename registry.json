@@ -208,6 +208,20 @@
       ]
     },
     {
+      "name": "hover-card",
+      "type": "registry:ui",
+      "title": "Hover Card",
+      "description": "A non-modal Radix preview panel that opens on pointer hover or keyboard focus.",
+      "dependencies": ["radix-ui"],
+      "files": [
+        {
+          "path": "registry/new-york/ui/hover-card.tsx",
+          "type": "registry:ui",
+          "target": "@ui/gofive/hover-card.tsx"
+        }
+      ]
+    },
+    {
       "name": "toast",
       "type": "registry:ui",
       "title": "Toast",
@@ -1268,6 +1282,7 @@
         "https://ui.go5.online/r/spinner.json",
         "https://ui.go5.online/r/rating.json",
         "https://ui.go5.online/r/tooltip.json",
+        "https://ui.go5.online/r/hover-card.json",
         "https://ui.go5.online/r/toast.json",
         "https://ui.go5.online/r/dialog.json",
         "https://ui.go5.online/r/sheet.json",

@@ -62,6 +62,11 @@ export interface PickerAsyncProps {
   maxRenderedOptions?: number
 }
 
+type PickerTriggerProps = Omit<
+  React.ComponentPropsWithoutRef<"button">,
+  keyof PickerFieldProps | "children" | "dangerouslySetInnerHTML" | "defaultValue" | "onChange" | "value"
+>
+
 const DEFAULT_MAX_RENDERED = Number.POSITIVE_INFINITY
 
 const TRIGGER_INVALID_CLASS =
@@ -110,7 +115,7 @@ const TRIGGER_CLASS =
   "flex h-[38px] w-full items-center gap-2 rounded-lg border bg-card px-3 text-sm outline-none transition-[color,box-shadow] data-[state=open]:border-ring data-[state=open]:ring-ring/50 data-[state=open]:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50"
 
 const PANEL_CLASS =
-  "z-50 flex max-h-80 w-[var(--radix-popover-trigger-width)] flex-col origin-(--radix-popover-content-transform-origin) overflow-hidden rounded-xl border bg-popover p-1 text-popover-foreground shadow-lg outline-none animate-in fade-in-0 zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=top]:slide-in-from-bottom-2 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95"
+  "z-50 flex max-h-80 w-max min-w-[min(var(--radix-popover-trigger-width),var(--radix-popover-content-available-width))] max-w-[min(max(24rem,var(--radix-popover-trigger-width)),var(--radix-popover-content-available-width))] flex-col origin-(--radix-popover-content-transform-origin) overflow-hidden rounded-xl border bg-popover p-1 text-popover-foreground shadow-lg outline-none animate-in fade-in-0 zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=top]:slide-in-from-bottom-2 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95"
 
 // ── filtering / grouping helpers ────────────────────────────────────
 function filterOptions(options: SelectOption[], query: string): SelectOption[] {
@@ -168,6 +173,24 @@ function toRows(
 // shorter. This is the starting guess only — every row is measured once it
 // mounts, which is what keeps the scrollbar honest on a mixed list.
 const ROW_ESTIMATE = 36
+
+function OptionListWidth({ rows }: { rows: OptionRow[] }) {
+  const bottomSheet = useIsBottomSheet()
+  if (bottomSheet || rows.length === 0) return null
+
+  // Absolutely positioned virtual rows don't contribute to intrinsic width.
+  // Size from their text in one hidden block, with room for row adornments.
+  return (
+    <div aria-hidden className="invisible h-0 shrink-0 overflow-hidden px-2.5 pe-20 text-sm font-medium whitespace-pre">
+      {rows.map((row) => {
+        if (row.kind === "heading") return row.label
+        const { label, description, trailing } = row.option
+        const suffix = typeof trailing === "string" || typeof trailing === "number" ? ` ${trailing}` : ""
+        return description ? `${label}${suffix}\n${description}${suffix}` : `${label}${suffix}`
+      }).join("\n")}
+    </div>
+  )
+}
 
 function OptionList({
   id,
@@ -294,7 +317,7 @@ function GroupHeading({ children }: { children: React.ReactNode }) {
 }
 
 // ── Select (single) ─────────────────────────────────────────────────
-export interface SelectProps extends PickerFieldProps, PickerAsyncProps {
+export interface SelectProps extends PickerFieldProps, PickerAsyncProps, PickerTriggerProps {
   value?: string
   defaultValue?: string
   onValueChange?: (value: string) => void
@@ -305,6 +328,8 @@ export interface SelectProps extends PickerFieldProps, PickerAsyncProps {
   disabled?: boolean
   className?: string
   triggerClassName?: string
+  /** Classes for the options panel. */
+  contentClassName?: string
   align?: "start" | "center" | "end"
 }
 
@@ -320,6 +345,7 @@ const Select = React.forwardRef<HTMLButtonElement, SelectProps>(function Select(
     disabled,
     className,
     triggerClassName,
+    contentClassName,
     align = "start",
     name,
     onBlur,
@@ -332,6 +358,7 @@ const Select = React.forwardRef<HTMLButtonElement, SelectProps>(function Select(
     loading,
     emptyState,
     maxRenderedOptions = DEFAULT_MAX_RENDERED,
+    ...triggerProps
   },
   ref,
 ) {
@@ -342,7 +369,7 @@ const Select = React.forwardRef<HTMLButtonElement, SelectProps>(function Select(
   const [open, setOpen] = React.useState(false)
   const [query, setQuery] = React.useState("")
 
-  const invalid = error || (ariaInvalid != null && ariaInvalid !== "false")
+  const invalid = error || ariaInvalid === true || ariaInvalid === "true"
   const panelId = React.useId()
 
   const runSearch = (q: string) => {
@@ -395,6 +422,7 @@ const Select = React.forwardRef<HTMLButtonElement, SelectProps>(function Select(
     <PopoverPrimitive.Root open={open} onOpenChange={changeOpen}>
       <PopoverPrimitive.Trigger asChild>
         <button
+          {...triggerProps}
           ref={ref}
           type="button"
           role="combobox"
@@ -440,8 +468,10 @@ const Select = React.forwardRef<HTMLButtonElement, SelectProps>(function Select(
           data-slot="select-content"
           align={align}
           sideOffset={6}
-          className={PANEL_CLASS}
+          className={cn(PANEL_CLASS, contentClassName)}
+          sheetClassName={contentClassName}
         >
+          {!loading && <OptionListWidth rows={rows} />}
           {searchable && (
             <MenuSearch
               value={query}
@@ -529,7 +559,7 @@ const Select = React.forwardRef<HTMLButtonElement, SelectProps>(function Select(
 })
 
 // ── MultiSelect ─────────────────────────────────────────────────────
-export interface MultiSelectProps extends PickerFieldProps, PickerAsyncProps {
+export interface MultiSelectProps extends PickerFieldProps, PickerAsyncProps, PickerTriggerProps {
   /**
    * Let the user commit what they typed as a new value — an email that is not
    * in the directory yet, say. The created value is added to the selection and
@@ -552,6 +582,8 @@ export interface MultiSelectProps extends PickerFieldProps, PickerAsyncProps {
   disabled?: boolean
   className?: string
   triggerClassName?: string
+  /** Classes for the options panel. */
+  contentClassName?: string
   align?: "start" | "center" | "end"
 }
 
@@ -570,6 +602,7 @@ const MultiSelect = React.forwardRef<HTMLButtonElement, MultiSelectProps>(
       disabled,
       className,
       triggerClassName,
+      contentClassName,
       align = "start",
       name,
       onBlur,
@@ -585,6 +618,7 @@ const MultiSelect = React.forwardRef<HTMLButtonElement, MultiSelectProps>(
       creatable,
       validate,
       onCreate,
+      ...triggerProps
     },
     ref,
   ) {
@@ -595,7 +629,7 @@ const MultiSelect = React.forwardRef<HTMLButtonElement, MultiSelectProps>(
   const [open, setOpen] = React.useState(false)
   const [query, setQuery] = React.useState("")
 
-  const invalid = error || (ariaInvalid != null && ariaInvalid !== "false")
+  const invalid = error || ariaInvalid === true || ariaInvalid === "true"
   const panelId = React.useId()
 
   const runSearch = (q: string) => {
@@ -696,6 +730,7 @@ const MultiSelect = React.forwardRef<HTMLButtonElement, MultiSelectProps>(
     <PopoverPrimitive.Root open={open} onOpenChange={changeOpen}>
       <PopoverPrimitive.Trigger asChild>
         <button
+          {...triggerProps}
           ref={ref}
           type="button"
           role="combobox"
@@ -756,8 +791,10 @@ const MultiSelect = React.forwardRef<HTMLButtonElement, MultiSelectProps>(
           data-slot="multi-select-content"
           align={align}
           sideOffset={6}
-          className={PANEL_CLASS}
+          className={cn(PANEL_CLASS, contentClassName)}
+          sheetClassName={contentClassName}
         >
+          {!loading && <OptionListWidth rows={rows} />}
           {searchable && (
             <MenuSearch
               value={query}
