@@ -113,7 +113,7 @@ function runIssue(issue) {
 
     const prompt = readFileSync(path.join(checkout, ".github/codex/prompts/issue-to-pr.md"), "utf8")
     const agent = spawnSync("codex", [
-      "-C", checkout, "-s", "workspace-write", "-a", "never",
+      "-C", checkout, "--approve-for-me",
       "exec", "--ephemeral", "--ignore-user-config", "-",
     ], { input: prompt, env: agentEnvironment, stdio: ["pipe", "inherit", "inherit"], timeout: 45 * 60 * 1000 })
     if (agent.error) throw agent.error
