@@ -371,8 +371,6 @@ This regenerates the static files under `public/r/`.
 
 ### Issue to PR automation
 
-The [Issue to PR workflow](.github/workflows/issue-to-pr.yml) proposes a PR when an Owner, Member, or Collaborator opens an issue. It runs Codex in a read-only-token job, checks lint and build, then applies the generated patch in a separate job with PR write access. Changes to workflow and agent instruction files are rejected. A maintainer must review the PR before merging.
+On a computer signed in to Codex with ChatGPT, run `bash .github/scripts/install-issue-timer.sh` once. The user timer checks new issues every hour while the computer and user service manager are running. It uses the local Codex subscription, not an API key. Check its schedule with `systemctl --user list-timers ui-gofive-issues.timer` and logs with `journalctl --user -u ui-gofive-issues.service`.
 
-To enable it, add `OPENAI_API_KEY` to the repository's **Settings → Secrets and variables → Actions**. The workflow must be merged into the default branch before new issues trigger it. Check **Settings → Actions → General** and allow GitHub Actions to create pull requests if the publisher job reports a permission error.
-
-To process an issue that already exists, open **Actions → Issue to PR → Run workflow** and enter its issue number. A repository writer can use this path for an outside contributor's issue after reviewing it.
+The watcher starts from installation time, accepts only issues opened by an Owner, Member, or Collaborator, and opens one PR per issue after lint and build pass. It retries failures up to three times. A maintainer must review each PR before merging. State is stored in `~/.local/state/ui-gofive/issue-to-pr.json`. Run `node .github/scripts/issue-to-pr-local.mjs --check` for a read-only check, or stop it with `systemctl --user disable --now ui-gofive-issues.timer`.
