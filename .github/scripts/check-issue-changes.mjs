@@ -16,6 +16,7 @@ for (const path of paths) {
     path === "CLAUDE.md" ||
     path === ".gitmodules" ||
     path === ".codex-issue.md" ||
+    path === ".codex-ui-evidence.json" ||
     path.startsWith(".github/") ||
     path.startsWith(".agents/") ||
     path.startsWith(".codex/") ||
