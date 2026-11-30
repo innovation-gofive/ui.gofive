@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import { Popover as PopoverPrimitive } from "radix-ui"
+import { cn } from "@/lib/utils"
 
 import { Drawer, DrawerContent, DrawerTitle, DrawerTrigger } from "./drawer"
 
@@ -73,6 +74,7 @@ function Portal({ children }: { children: React.ReactNode }) {
 
 function Content({
   className,
+  sheetClassName,
   align = "start",
   sideOffset = 6,
   title = "Options",
@@ -81,6 +83,7 @@ function Content({
 }: React.ComponentProps<typeof PopoverPrimitive.Content> & {
   /** Screen-reader label for the bottom sheet. */
   title?: string
+  sheetClassName?: string
   "data-slot"?: string
 }) {
   // Popover sizing/placement (trigger width, max-h-64, align) is meaningless in
@@ -90,7 +93,7 @@ function Content({
       <DrawerContent
         data-slot={props["data-slot"]}
         aria-describedby={undefined}
-        className="bg-popover text-popover-foreground"
+        className={cn("bg-popover text-popover-foreground", sheetClassName)}
       >
         <DrawerTitle className="sr-only">{title}</DrawerTitle>
         <div className="min-h-0 flex-1 overflow-auto p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">

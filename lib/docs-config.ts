@@ -118,6 +118,7 @@ export const docsNav: NavGroup[] = [
       { title: "Rating", href: "/docs/rating", icon: Star },
       { title: "Scale", href: "/docs/scale", icon: Gauge },
       { title: "Tooltip", href: "/docs/tooltip", icon: MessageSquare },
+      { title: "Hover Card", href: "/docs/hover-card", icon: SquareStack },
       { title: "Toast", href: "/docs/toast", icon: Bell },
       { title: "Alert", href: "/docs/alert", icon: AlertCircle },
       { title: "Validation", href: "/docs/validation", icon: ShieldCheck },
