@@ -3,6 +3,8 @@ import { existsSync, mkdtempSync, mkdirSync, readFileSync, renameSync, rmSync, w
 import { homedir, tmpdir } from "node:os"
 import path from "node:path"
 
+import { captureScreenshots, evidenceFile, publishScreenshots, readScreenshotPlan } from "./issue-ui-evidence.mjs"
+
 const repository = "innovation-gofive/ui.gofive"
 const allowedAuthors = new Set(["OWNER", "MEMBER", "COLLABORATOR"])
 const stateDirectory = path.join(process.env.XDG_STATE_HOME || path.join(homedir(), ".local", "state"), "ui-gofive")
@@ -73,7 +75,7 @@ if (login.status !== 0 || !`${login.stdout}${login.stderr}`.includes("Logged in 
   throw new Error("Codex must be signed in with ChatGPT to use subscription usage")
 }
 
-function runIssue(issue) {
+async function runIssue(issue) {
   const branch = `codex/issue-${issue.number}`
   const existing = JSON.parse(command("gh", [
     "pr", "list", "--repo", repository, "--state", "all", "--head", branch,
@@ -91,7 +93,6 @@ function runIssue(issue) {
   const agentEnvironment = {
     PATH: process.env.PATH,
     HOME: agentHome,
-    CODEX_HOME: process.env.CODEX_HOME || path.join(homedir(), ".codex"),
     GH_CONFIG_DIR: path.join(agentHome, "gh"),
     LANG: process.env.LANG || "C.UTF-8",
   }
@@ -115,21 +116,42 @@ function runIssue(issue) {
     const agent = spawnSync("codex", [
       "-C", checkout, "--approve-for-me",
       "exec", "--ephemeral", "--ignore-user-config", "-",
-    ], { input: prompt, env: agentEnvironment, stdio: ["pipe", "inherit", "inherit"], timeout: 45 * 60 * 1000 })
+    ], {
+      input: prompt,
+      env: { ...agentEnvironment, CODEX_HOME: process.env.CODEX_HOME || path.join(homedir(), ".codex") },
+      stdio: ["pipe", "inherit", "inherit"],
+      timeout: 45 * 60 * 1000,
+    })
     if (agent.error) throw agent.error
     if (agent.status !== 0) throw new Error(`Codex exited with status ${agent.status}`)
 
-    command("git", ["-C", checkout, "add", "-A", "--", ".", ":!.codex-issue.md"])
+    const stage = () => command("git", ["-C", checkout, "add", "-A", "--", ".", ":!.codex-issue.md", `:!${evidenceFile}`])
+    stage()
     command("node", [".github/scripts/check-issue-changes.mjs"], { cwd: checkout })
     const registryChanges = command("git", ["-C", checkout, "diff", "--cached", "--name-only", "--", "registry", "registry.json"])
     if (registryChanges) {
       command("npm", ["run", "registry:build"], { cwd: checkout, env: agentEnvironment, stdio: "inherit" })
     }
-    command("git", ["-C", checkout, "add", "-A", "--", ".", ":!.codex-issue.md"])
+    stage()
     command("node", [".github/scripts/check-issue-changes.mjs"], { cwd: checkout })
     command("git", ["-C", checkout, "diff", "--cached", "--check"])
+    const changedPaths = command("git", ["-C", checkout, "diff", "--cached", "--name-only", "--no-renames", "-z"]).split("\0")
+    const plan = readScreenshotPlan(checkout, changedPaths)
+    rmSync(path.join(checkout, evidenceFile), { force: true })
     command("npm", ["run", "lint"], { cwd: checkout, env: agentEnvironment, stdio: "inherit" })
     command("npm", ["run", "build"], { cwd: checkout, env: agentEnvironment, stdio: "inherit" })
+
+    const evidenceDirectory = path.join(scratch, "ui-evidence")
+    const body = [
+      `Automated fix for #${issue.number}.`,
+      "Passed npm run lint and npm run build. Please review before merging.",
+    ]
+    if (plan.length > 0) {
+      const captures = await captureScreenshots({ checkout, directory: evidenceDirectory, plan, env: agentEnvironment })
+      body.push(publishScreenshots({ directory: evidenceDirectory, captures, repository, issueNumber: issue.number }))
+    }
+    const bodyFile = path.join(scratch, "pr-body.md")
+    writeFileSync(bodyFile, `${body.join("\n\n")}\n`)
 
     command("git", ["-C", checkout, "-c", "user.name=Codex Issue Bot", "-c", "user.email=codex-issue-bot@users.noreply.github.com", "commit", "-m", `fix: address issue #${issue.number}`])
     const remoteBranch = command("git", ["-C", checkout, "ls-remote", "--heads", "origin", `refs/heads/${branch}`])
@@ -140,7 +162,7 @@ function runIssue(issue) {
     const url = command("gh", [
       "pr", "create", "--repo", repository, "--base", "main", "--head", branch,
       "--title", `Fix issue #${issue.number}`,
-      "--body", `Automated fix for #${issue.number}.\n\nPassed npm run lint and npm run build. Please review before merging.`,
+      "--body-file", bodyFile,
     ])
     console.log(`Opened ${url}`)
   } finally {
@@ -151,7 +173,7 @@ function runIssue(issue) {
 for (const issue of issues) {
   console.log(`Processing issue #${issue.number}: ${issue.title}`)
   try {
-    runIssue(issue)
+    await runIssue(issue)
     state.issues[issue.number] = { completed: true, completedAt: new Date().toISOString() }
   } catch (error) {
     const attempts = (state.issues[issue.number]?.attempts || 0) + 1
