@@ -376,3 +376,11 @@ On a computer signed in to Codex with ChatGPT, run `bash .github/scripts/install
 The watcher starts from installation time, accepts only issues opened by an Owner, Member, or Collaborator, and opens one PR per issue after lint and build pass. Codex auto-review handles local sandbox approvals during unattended runs. It retries failures up to three times. A maintainer must review each PR before merging. State is stored in `~/.local/state/ui-gofive/issue-to-pr.json`. Run `node .github/scripts/issue-to-pr-local.mjs --check` for a read-only check, or stop it with `systemctl --user disable --now ui-gofive-issues.timer`.
 
 For visible UI changes, the watcher captures the changed state in Chromium and embeds the images in the PR description. Screenshots use the local preview with sample data and are stored on a dedicated evidence branch. If a capture fails, the watcher retries the issue before opening its PR.
+
+### Deploy to Coolify after a merge
+
+On a Linux machine that can reach `coolify.tks.co.th`, sign in to `gh` and run `bash .github/scripts/install-coolify-timer.sh`. The user timer checks GitHub every 30 seconds while its service manager is running and queues a Coolify deployment when a PR is merged into `main`. It deploys the latest `main` on the first run with credentials and catches up to the latest merge after downtime.
+
+In Coolify, confirm the application tracks `innovation-gofive/ui.gofive` on `main`. Copy its authenticated Deploy Webhook from **Webhooks** and create an API token with only the **Deploy** permission. Save the values in a private file at `~/.config/ui-gofive/coolify.env` (mode `600`), with keys `COOLIFY_DEPLOY_WEBHOOK` and `COOLIFY_TOKEN`. Use one deploy trigger for this application to avoid duplicate deploy requests.
+
+Run `node .github/scripts/coolify-after-merge.mjs --check` to check GitHub and Coolify health without deploying. Review queued deployment IDs with `journalctl --user -u ui-gofive-coolify.service` and confirm completion in Coolify's **Deployments** tab.
