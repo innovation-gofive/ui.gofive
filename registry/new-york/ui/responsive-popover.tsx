@@ -78,6 +78,8 @@ function Content({
   align = "start",
   sideOffset = 6,
   title = "Options",
+  onWheel,
+  onTouchMove,
   children,
   ...props
 }: React.ComponentProps<typeof PopoverPrimitive.Content> & {
@@ -109,6 +111,16 @@ function Content({
       sideOffset={sideOffset}
       className={className}
       {...props}
+      // The panel is portaled outside a surrounding Sheet or Dialog, whose scroll
+      // lock listens on the document and would cancel scrolling in here.
+      onWheel={(event) => {
+        onWheel?.(event)
+        event.stopPropagation()
+      }}
+      onTouchMove={(event) => {
+        onTouchMove?.(event)
+        event.stopPropagation()
+      }}
     >
       {children}
     </PopoverPrimitive.Content>
